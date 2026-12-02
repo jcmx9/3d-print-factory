@@ -1,0 +1,13 @@
+# Nur der Standard wird versioniert; Projektordner haben ein eigenes Git.
+/*
+!/.gitignore
+!/CLAUDE.md
+!/ANLEITUNG.md
+!/VERSION
+!/README.md
+!/README.en.md
+!/LICENSE
+!/_reference/
+!/_toolchain/
+!/_viewer/
+.DS_Store
