@@ -1,10 +1,10 @@
 # Konstruktionsregeln für FDM — Startwerte
 
-Erfahrungswerte für 0,4-mm-Düse und 0,2 mm Schichthöhe, keine Herstellerangaben. Sie sind Startwerte für die Parameter des Modells; endgültig entscheiden Passprobe, Messung am Druckteil und Statiker. Vom Kunden gemessene Werte ersetzen diese Tabelle im jeweiligen Projekt. Zahlen ohne Quellenangabe sind Annahmen. Preset-Werte werden nicht hier abgeschrieben, sondern über den genannten Schlüssel im Bambu-Studio-Preset nachgeschlagen (`~/3D-Druck/_reference/materialien.md`, „Kennwerte auslesen“).
+Erfahrungswerte für 0,4-mm-Düse und 0,2 mm Schichthöhe, keine Herstellerangaben. Sie sind Startwerte für die Parameter des Modells; endgültig entscheiden Passprobe, Messung am Druckteil und Fachgutachter Statik. Vom Kunden gemessene Werte ersetzen diese Tabelle im jeweiligen Projekt. Zahlen ohne Quellenangabe sind Annahmen. Preset-Werte werden nicht hier abgeschrieben, sondern über den genannten Schlüssel im Bambu-Studio-Preset nachgeschlagen (`~/3D-Druck/_reference/materialien.md`, „Kennwerte auslesen“).
 
 ## Fertigungsgenauigkeit
 
-Grenze für Rechen- und Prüfauflösung (Regel „Prüfauflösung“ in `~/3D-Druck/CLAUDE.md`). Erfahrungswerte für 0,4-mm-Düse, Annahme bis zur Passprobe:
+Grenze für Rechen- und Prüfauflösung (einzige Quelle der Prüfauflösung; angewendet in `~/3D-Druck/_reference/methoden/engineer.md`). Erfahrungswerte für 0,4-mm-Düse, Annahme bis zur Passprobe:
 
 | Richtung | Genauigkeit |
 |---|---|
@@ -12,7 +12,7 @@ Grenze für Rechen- und Prüfauflösung (Regel „Prüfauflösung“ in `~/3D-Dr
 | XY (Fläche) | ±0,1–0,2 mm |
 | Kleinstes Merkmal | etwa eine Linienbreite, 0,4 mm |
 
-**Merkmale an der Fertigungsgrenze** bekommen vor dem Vollteil einen Probedruck (`~/3D-Druck/CLAUDE.md`, „Probedruck“). Startwerte (Annahme): Federzungen und freie Stege unter 4 Linienbreiten (etwa 1,6 mm); Stufen, Mulden und Rastnasen unter 5 Schichthöhen; Schichten, deren Fläche so klein ist, dass die Mindestschichtzeit des Presets (Schlüssel `slow_down_layer_time`) greift; Überhänge und Brücken über den Werten für Funktionsflächen.
+**Merkmale an der Fertigungsgrenze** bekommen vor dem Vollteil einen Probedruck (`~/3D-Druck/_reference/methoden/lead.md`, „Phasen“ (Probedruck)). Startwerte (Annahme): Federzungen und freie Stege unter 4 Linienbreiten (etwa 1,6 mm); Stufen, Mulden und Rastnasen unter 5 Schichthöhen; Schichten, deren Fläche so klein ist, dass die Mindestschichtzeit des Presets (Schlüssel `slow_down_layer_time`) greift; Überhänge und Brücken über den Werten für Funktionsflächen.
 
 ### Prozessstreuung und Messmittel
 
@@ -25,7 +25,7 @@ Die Abweichung eines Druckmaßes hat zwei Anteile: einen systematischen Versatz 
 | Prozessstreuung Z (Streubreite) | eine Schichthöhe |
 
 - **Toleranzregel:** Die Toleranzbreite einer Funktions-L-Nummer (Ober- minus Unterabmaß) ist mindestens doppelt so groß wie die Prozessstreuung. Ist sie kleiner, ist entweder eine Nacharbeit Teil der Prüfart (z. B. Bohrung mit Bohrer oder Reibahle im Nennmaß aufreiben, `~/3D-Druck/_reference/nachbearbeitung.md`) oder eine Passprobe Pflicht, und das Maß wird am Erstmuster bestätigt.
-- **Prüfauflösung getrennt:** Die Modellprüfung am exakten B-Rep rechnet mit 0,01 mm (Maßtests in `~/3D-Druck/CLAUDE.md`). Die Messung am Druckteil erreicht etwa 0,05 mm (Annahme, Messschieber). Ein Messmittel taugt für eine Toleranz, wenn seine Unsicherheit höchstens etwa ein Zehntel der Toleranzbreite beträgt; feinere Toleranzen (am Druckteil etwa unter 0,5 mm) werden nicht gemessen, sondern mit Grenzlehre oder Gegenstück als Gut/Schlecht geprüft.
+- **Prüfauflösung getrennt:** Die Modellprüfung am exakten B-Rep rechnet mit 0,01 mm (Maßtests in `~/3D-Druck/_reference/methoden/engineer.md`, „Parametrische Konstruktion mit build123d“). Die Messung am Druckteil erreicht etwa 0,05 mm (Annahme, Messschieber). Ein Messmittel taugt für eine Toleranz, wenn seine Unsicherheit höchstens etwa ein Zehntel der Toleranzbreite beträgt; feinere Toleranzen (am Druckteil etwa unter 0,5 mm) werden nicht gemessen, sondern mit Grenzlehre oder Gegenstück als Gut/Schlecht geprüft.
 
 | Messmittel | Eignung | Typische Unsicherheit am Druckteil (Annahme) |
 |---|---|---|
@@ -56,7 +56,7 @@ Funktionsmaße (Passungen, Gegenstücke) bekommen immer eine eigene Toleranz in 
 | Presssitz, Spiel je Seite | 0–0,05 mm |
 | Stehende Bohrungen | fallen 0,1–0,2 mm zu klein aus; als Parameter korrigieren |
 | Liegende Bohrungen | Tropfen- oder Dachform, sonst hängt der Scheitel durch |
-| Elefantenfuß | Fase 0,4–0,5 mm × 45° an jeder Bettkante, die an ein Gegenstück stößt oder in eines eintaucht (Pflicht); an übrigen Bettkanten empfohlen. Die Passfläche selbst liegt nie in der ersten Schicht (`~/3D-Druck/CLAUDE.md`, „Erste Schicht frei von Funktion“); die Fase hält den Wulst der ersten Schicht vom Gegenstück fern |
+| Elefantenfuß | Fase 0,4–0,5 mm × 45° an jeder Bettkante, die an ein Gegenstück stößt oder in eines eintaucht (Pflicht); an übrigen Bettkanten empfohlen. Die Passfläche selbst liegt nie in der ersten Schicht (`~/3D-Druck/_reference/methoden/engineer.md`, „Druckbarkeit und Plattenlayout“); die Fase hält den Wulst der ersten Schicht vom Gegenstück fern |
 
 ## Z-Maße
 
@@ -122,7 +122,7 @@ Jede Fläche eines Sichtteils bekommt im Lastenheft eine Klasse; ohne Angabe gil
 
 - **Gewinde gedruckt:** ab etwa M6 oder Steigung ≥ 1 mm, Achse senkrecht zum Bett. Immer mit Passprobe.
 - **Kleinere Gewinde:** Einschmelzeinsatz (Bohrung nach Angabe des Einsatzherstellers, Wand um den Einsatz ≥ 2 mm) oder Mutterntasche.
-- **Schnapphaken:** Biegung in der Schichtebene, also Haken liegend drucken; Wurzel verrunden. Zulässige Randdehnung (Annahme aus Literatur, vom Statiker zu belegen):
+- **Schnapphaken:** Biegung in der Schichtebene, also Haken liegend drucken; Wurzel verrunden. Zulässige Randdehnung (Annahme aus Literatur, vom Fachgutachter Statik zu belegen):
 
 | Material | einmalige Montage | wiederholtes Schnappen |
 |---|---|---|
@@ -130,17 +130,17 @@ Jede Fläche eines Sichtteils bekommt im Lastenheft eine Klasse; ohne Angabe gil
 | PETG/PCTG | 4 % | 2 % |
 
 - **Klemmungen unter Dauerlast:** Kriechen einplanen; PLA verliert Vorspannung deutlich schneller als PETG oder ASA.
-- **Verwechslungssicherheit:** Wo die Einbaulage eines Teils nicht eindeutig ist (verdreht, gespiegelt, vertauscht), macht die Geometrie sie eindeutig – unsymmetrische Bohrung, Nase und Nut, unterschiedliche Maße. Markierungen am Teil ersetzen das nicht (`~/3D-Druck/CLAUDE.md`, „Keine Markierungen am Teil“). Gleichteile bleiben Gleichteile, wenn jede Lage richtig ist.
+- **Verwechslungssicherheit:** Wo die Einbaulage eines Teils nicht eindeutig ist (verdreht, gespiegelt, vertauscht), macht die Geometrie sie eindeutig – unsymmetrische Bohrung, Nase und Nut, unterschiedliche Maße. Markierungen am Teil ersetzen das nicht (`~/3D-Druck/_reference/methoden/engineer.md`, „Passungen und Kräfte“). Gleichteile bleiben Gleichteile, wenn jede Lage richtig ist.
 
 ## Festigkeit und Wärme
 
-- **Anisotropie:** Festigkeit quer zur Schicht mit 40–60 % der Längsfestigkeit ansetzen (Annahme aus Literatur, vom Statiker zu belegen). Zug und Biegung nie über die Schichtfuge führen.
+- **Anisotropie:** Festigkeit quer zur Schicht mit 40–60 % der Längsfestigkeit ansetzen (Annahme aus Literatur, vom Fachgutachter Statik zu belegen). Zug und Biegung nie über die Schichtfuge führen.
 - **Kerben:** Innenecken in der Lastzone verrunden.
 - **Formbeständigkeit, Außeneinsatz, Trocknung:** siehe `~/3D-Druck/_reference/materialien.md` („Einsatzgrenzen“, „Trocknung“). Feuchtes Filament zeigt Fäden und Blasen und verliert Festigkeit.
 
 ## Lastfälle und Abminderungen
 
-Der Statiker betrachtet für jedes tragende, klemmende, schnappende oder hebelnde Teil alle zutreffenden Lastfälle; ein nicht zutreffender Lastfall wird in `docs/statik.md` mit einem Satz ausgeschlossen.
+Der Fachgutachter Statik betrachtet für jedes tragende, klemmende, schnappende oder hebelnde Teil alle zutreffenden Lastfälle; ein nicht zutreffender Lastfall wird in `docs/statik.md` mit einem Satz ausgeschlossen.
 
 | Lastfall | Inhalt |
 |---|---|
@@ -151,7 +151,7 @@ Der Statiker betrachtet für jedes tragende, klemmende, schnappende oder hebelnd
 | Kälte | bei Außeneinsatz −20 °C (Annahme): spröderes Verhalten, Stoß bei Kälte betrachten; PLA hier nicht für Stoßlast |
 | Dauerlast und Kriechen | Klemmung, Vorspannung, ständige Last; Verformung und Kraftverlust über die Zeit |
 
-Abminderungen der zulässigen Spannung bzw. Dehnung (Startwerte, Annahme, vom Statiker mit Quelle zu belegen); sie wirken zusätzlich zur Anisotropie und zum Sicherheitsfaktor der Sicherheitsklasse (`~/3D-Druck/CLAUDE.md`, „Sicherheitsklassen“):
+Abminderungen der zulässigen Spannung bzw. Dehnung (Startwerte, Annahme, vom Fachgutachter Statik mit Quelle zu belegen); sie wirken zusätzlich zur Anisotropie und zum Sicherheitsfaktor der Sicherheitsklasse (`~/3D-Druck/CLAUDE.md`, „Sicherheitsklassen“):
 
 | Einfluss | Faktor (Startwert) |
 |---|---|
@@ -164,7 +164,7 @@ Abminderungen der zulässigen Spannung bzw. Dehnung (Startwerte, Annahme, vom St
 | Wechsellast bis 10⁴ Lastspiele, zulässige Dehnung | 0,5 × statischer Wert |
 | Wechsellast über 10⁴ Lastspiele, zulässige Dehnung | 0,3 × statischer Wert, Dauerversuch am Prüfteil |
 
-**Belastungsprobe** (Pflicht ab S2, sonst wo der Statiker sie fordert):
+**Belastungsprobe** (Pflicht ab S2, sonst wo der Fachgutachter Statik sie fordert):
 
 - Prüflast 1,5–2 × Nennlast (Startwert), stoßfrei aufbringen.
 - Bei Dauerlast Haltezeit 24 h (Startwert); Verformung vor und nach der Haltezeit messen und mit der zulässigen Verformung der L-Nummer vergleichen.
@@ -173,7 +173,7 @@ Abminderungen der zulässigen Spannung bzw. Dehnung (Startwerte, Annahme, vom St
 
 ## Passprobe
 
-Ergänzt die Passprobenregel in `~/3D-Druck/CLAUDE.md` („Phasen“, „Passungen und Kräfte“).
+Ergänzt die Passprobenregel in `~/3D-Druck/_reference/methoden/lead.md`, „Phasen“, und `~/3D-Druck/_reference/methoden/engineer.md`, „Passungen und Kräfte“.
 
 - **Stufen:** 3–5 Stufen um den Startwert, Stufenabstand 0,05 mm (Startwert). Der Abstand liegt unter der Prozessstreuung; die Probe findet den systematischen Versatz. Bei knappem Ergebnis die nächstlockere Stufe wählen.
 - **Gleiche Umgebung wie im Teil:** gleiche Wandzahl, gleiches Infill, Wanddicke um das Merkmal mindestens wie im Teil, gleiche Drucklage und Ausrichtung des Merkmals zum Bett, gleiche Höhe über der ersten Schicht, wenn das Merkmal dort liegt.

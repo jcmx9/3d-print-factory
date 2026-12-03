@@ -198,3 +198,33 @@ def test_platten_schluessel_ohne_zip_datum(tmp_path: Path) -> None:
     umbenannt = {"3D/3dmodel.model": "<model/>", "Metadata/b.config": "a"}
     d = _zip(tmp_path / "d.3mf", umbenannt, (2026, 12, 1, 0, 0, 0))
     assert ka != cache.platten_schluessel(d, "02.09", "h", args)
+
+
+def test_platten_schluessel_ignoriert_3mf_datum() -> None:
+    import zipfile
+    from io import BytesIO
+
+    def dreimf(datum: str) -> bytes:
+        puffer = BytesIO()
+        with zipfile.ZipFile(puffer, "w") as zf:
+            zf.writestr(
+                "3D/3dmodel.model",
+                f'<model><metadata name="CreationDate">{datum}</metadata>'
+                f'<metadata name="ModificationDate">{datum}</metadata>'
+                "<resources/></model>",
+            )
+        return puffer.getvalue()
+
+    a = cache.zip_inhalt_schluessel(dreimf("2026-12-01"))
+    b = cache.zip_inhalt_schluessel(dreimf("2026-12-02"))
+    assert a == b
+
+
+def test_inhalt_sha_ignoriert_kommentare(tmp_path: Path) -> None:
+    a = tmp_path / "a.py"
+    b = tmp_path / "b.py"
+    a.write_text('"""Doc."""\n\n\ndef f():\n    """x"""\n    return 1  # Kommentar\n')
+    b.write_text("def f():\n    return 1\n")
+    assert cache.inhalt_sha(a) == cache.inhalt_sha(b)
+    b.write_text("def f():\n    return 2\n")
+    assert cache.inhalt_sha(a) != cache.inhalt_sha(b)

@@ -100,3 +100,13 @@ def test_step_export_im_frischen_prozess(tmp_path: Path) -> None:
         d.step_zeitstempel(Path(z), date(2026, 12, 1), name="teil.step")
     a, b = (Path(ziele[n]).read_bytes() for n in ("a", "b"))
     assert a == b  # gleiche Eingabe in getrennten Prozessen → byte-gleich
+
+
+def test_brep_step_export(tmp_path: Path) -> None:
+    from build123d import Box, export_brep
+
+    brep = tmp_path / "w.brep"
+    export_brep(Box(10, 10, 10), str(brep))
+    ziel = tmp_path / "w.step"
+    assert parallel.brep_step_export(str(brep), str(ziel), "w") == str(ziel)
+    assert ziel.read_text(errors="ignore").startswith("ISO-10303-21")

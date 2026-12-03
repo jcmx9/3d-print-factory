@@ -1,6 +1,6 @@
 # 3d-print-factory
 
-Version 2026.12.1 · Stand 2026-12-02 · [English](README.en.md)
+Version 2026.12.4 · Stand 2026-12-03 · [English](README.en.md)
 
 Ein Standard, mit dem Claude Code als Team aus spezialisierten Agenten 3D-Druck-Teile entwickelt – vom Lastenheft über den frühen Entwurf im Viewer, Konstruktion, Statik, Werkstoff und Slicen bis zur Übergabe mit Messplan. Jedes Ergebnis wird von einem frischen Agenten gegengeprüft, jedes Projekt ist reproduzierbar, und die Erfahrungen aus realen Drucken fließen in die Startwerte des Standards zurück.
 
@@ -10,12 +10,12 @@ Der Standard ist auf Deutsch geschrieben; Claude arbeitet damit in jeder Sprache
 
 | Pfad | Inhalt |
 |---|---|
-| `CLAUDE.md` | Regeln: Rollen, Gegenprüfung, Ablauf, Qualitäts-Gates, Dateiformate, Versionierung |
+| `CLAUDE.md` | verbindlicher Kern: Grundsätze, vier Rollen, Kontextschichten, Slices und Übergabe, Entscheidungsformat, Gates |
 | `ANLEITUNG.md` | Wo und wie man Claude Code startet |
-| `_reference/` | Maschinendaten (Bambu Lab P2S/P1S), FDM-Startwerte, Materialien, Nachbearbeitung, Briefings je Rolle, Werkzeuge |
+| `_reference/` | Methodenkarten je Rolle und Fachmodus (`methoden/`), Maschinendaten (Bambu Lab P2S/P1S), FDM-Startwerte, Materialien, Nachbearbeitung, Werkzeuge |
 | `_toolchain/` | Python-Bausteine für Build und Prüfung: Zwischenspeicher, Bambu-Studio-Kommandozeile, Parallelisierung, byte-gleiche Ausgaben, Prüfungen |
 | `_viewer/` | Vorlage für einen offline lauffähigen 3D-Viewer als einzelne HTML-Datei (three-cad-viewer) |
-| `VERSION` | Version des Standards |
+| `VERSION`, `MIGRATION.md` | Version des Standards und was Projekte beim Wechsel tun müssen |
 
 Jeder andere Ordner in `~/3D-Druck/` ist ein Projekt und wird von diesem Repository ignoriert.
 
@@ -63,7 +63,7 @@ uv run check
 cd ~/3D-Druck && git pull
 ```
 
-Projekte bleiben dabei unberührt. Beim nächsten Start einer Sitzung in einem Projekt vergleicht Claude die Standard-Version (`VERSION`) mit `docs/standard.txt` des Projekts; ist der Standard neuer, migriert es das Projekt und reviewt es vollständig, bevor weitergearbeitet wird.
+Projekte bleiben dabei unberührt. Beim nächsten Start einer Sitzung in einem Projekt vergleicht Claude die Standard-Version (`VERSION`) mit `docs/standard.txt` des Projekts; ist der Standard neuer, setzt es die Hinweise aus `MIGRATION.md` um, bevor weitergearbeitet wird.
 
 ## Den Standard ändern
 
@@ -79,6 +79,9 @@ Verbesserungen entstehen in einer Sitzung in `~/3D-Druck/` (nie aus einem Projek
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 2026.12.4 | 2026-12-03 | Schlanker Kern mit vier Rollen (Lead, Engineer, Fachgutachter, Reviewer), Slices mit Übergabevertrag, Methodenkarten, Entwurfs-Viewer öffnet sich automatisch |
+| 2026.12.3 | 2026-12-02 | Toolchain: Release-Bump slict nicht mehr neu |
+| 2026.12.2 | 2026-12-02 | Prüftiefe nach Sicherheitsklasse, Migration nach Hinweisen statt vollem Review, Zielzeiten |
 | 2026.12.1 | 2026-12-02 | Erste öffentliche Fassung: Readmes, Lizenz, Git-Identität des Nutzers statt fester Autorenzeile |
 | 2026.12.0 | 2026-12-02 | Gegenprüfung durch frische Agenten, Zielgewichtung und Auslegungswerte, Messplan und Lernschleife, zentrale Toolchain, Viewer mit Studio-Darstellung, Standard-Versionierung mit Migration |
 | 2026.11.0 | 2026-11-26 | Erste vollständige Fassung des Standards |

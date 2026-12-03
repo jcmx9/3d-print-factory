@@ -2,7 +2,7 @@
 
 Stand der Prüfung: 2026-11-26 (Bambu Studio 02.09.02.62). Spalte „Beleg“: **Profil** = am lokalen Bambu-Studio-Profil abgelesen (`/Applications/BambuStudio.app/Contents/Resources/profiles/BBL/`), **Web** = nur aus Suchauszügen der Herstellerseiten, nicht direkt abgerufen.
 
-Trägt ein Wert mit Beleg „Web“ oder „offen“ eine Entscheidung, prüft der Produktionsleiter ihn zuerst im lokalen Profil, dann per Websuche, und meldet ausdrücklich, wenn er ihn nicht bestätigen konnte. Die Bambu-Seiten verweigern automatische Abrufe häufig.
+Trägt ein Wert mit Beleg „Web“ oder „offen“ eine Entscheidung, prüft der Engineer ihn zuerst im lokalen Profil, dann per Websuche, und meldet ausdrücklich, wenn er ihn nicht bestätigen konnte. Die Bambu-Seiten verweigern automatische Abrufe häufig.
 
 ## Drucker
 
@@ -33,7 +33,7 @@ Folgen für die Planung:
 
 - Eine Düse: jeder Farb- oder Materialwechsel spült Material aus.
 - Weiches TPU über die externe Spule einplanen, nicht über das AMS.
-- Filamente je Platte und Materialmix: Regeln in `~/3D-Druck/CLAUDE.md` („Druckverzeichnis (Batch-Druck)“) und `~/3D-Druck/_reference/materialien.md`.
+- Filamente je Platte und Materialmix: Regeln in `~/3D-Druck/_reference/methoden/engineer.md` („Druckverzeichnis (Batch-Druck)“) und `~/3D-Druck/_reference/materialien.md`.
 
 ## Slicen über die Kommandozeile
 
@@ -64,11 +64,11 @@ Bekannte Fallstricke (Belege aus Projekten sind historisch; maßgeblich ist der 
 
 - **Preset-Vererbung:** Die Kommandozeile löst `inherits` nicht auf. Presets vorher flach zusammenführen (Eltern-Presets einlesen, Kind-Werte darüberlegen) und die flachen Dateien übergeben.
 - **Preset-Namen** sind uneinheitlich; Muster und Fundort in `~/3D-Druck/_reference/materialien.md`.
-- **`result.json`** entsteht im Arbeitsverzeichnis (`cwd`), auch bei `--help` – nicht im `--outputdir`. Regel: jeder Lauf bekommt einen eigenen Ordner `build/slice/<platte>/`, der zugleich `cwd` und `--outputdir` ist, dazu ein eigenes `--datadir`; nie aus dem Projekt-, Standard- oder App-Ordner aufrufen. Nur so laufen Platten parallel, ohne sich `result.json` zu überschreiben. `build/` und `result.json` stehen in `.gitignore`. Beleg: 2026-12-02, 02.09.02.62, Toolchain-Probe im Scratch-Ordner (`--help` und Slice-Lauf schreiben `result.json` ins `cwd`); eine verirrte Datei liegt bereits in `/Applications/BambuStudio.app/Contents/MacOS/result.json`. Umgesetzt in `~/3D-Druck/_toolchain/bambu.py` (`slicen`).
-- **Slice-Lauf bestätigt** (Bambu Studio 02.09.02, Build nicht dokumentiert, arm64-macOS): `--slice 0 --export-3mf <ergebnis.3mf> <projekt.3mf>` läuft; Druckzeit (`prediction`, Sekunden), Gewicht (`weight`) und Warnungen stehen in `Metadata/slice_info.config` der Ergebnis-3MF.
+- **`result.json`** entsteht im Arbeitsverzeichnis (`cwd`), auch bei `--help` – nicht im `--outputdir`. Regel: jeder Lauf bekommt einen eigenen Ordner `build/slice/<platte>/`, der zugleich `cwd` und `--outputdir` ist, dazu ein eigenes `--datadir`; nie aus dem Projekt-, Standard- oder App-Ordner aufrufen. Nur so laufen Platten parallel, ohne sich `result.json` zu überschreiben. `build/` und `result.json` stehen in `.gitignore`. Beleg: 2026-12-02, 02.09.02.62, Toolchain-Probe im Scratch-Ordner (`--help` und Slicer-Lauf schreiben `result.json` ins `cwd`); eine verirrte Datei liegt bereits in `/Applications/BambuStudio.app/Contents/MacOS/result.json`. Umgesetzt in `~/3D-Druck/_toolchain/bambu.py` (`slicen`).
+- **Slicer-Lauf bestätigt** (Bambu Studio 02.09.02, Build nicht dokumentiert, arm64-macOS): `--slice 0 --export-3mf <ergebnis.3mf> <projekt.3mf>` läuft; Druckzeit (`prediction`, Sekunden), Gewicht (`weight`) und Warnungen stehen in `Metadata/slice_info.config` der Ergebnis-3MF.
 - **Ladereihenfolge gilt nicht:** Die Objekte stehen in der 3MF nicht in der Reihenfolge, in der die STL übergeben wurden. Lage und Einstellungen über den Objektnamen zuordnen, nie über die Position in der Liste.
 - **Einstellungen je Objekt:** als `<metadata key="…" value="…"/>` direkt unter `<object id="…">` in `Metadata/model_settings.config` (z. B. `wall_generator`, `brim_type`, `sparse_infill_density`); Modifizierer als `<part subtype="modifier_part">`.
-- **Kollisionen** meldet erst der Slice-Lauf („gcode path conflicts“, Exit-Code ungleich 0); die Fehlerausgabe der Kommandozeile lesen, nicht verwerfen.
+- **Kollisionen** meldet erst der Slicer-Lauf („gcode path conflicts“, Exit-Code ungleich 0); die Fehlerausgabe der Kommandozeile lesen, nicht verwerfen.
 - **Keine Warnung heißt nicht druckbar:** Freie Ringe und Flächen ohne Auflage werden ohne Warnung „gebrückt“. Im G-Code nach `Overhang wall` und `Bridge` auswerten.
 
 Workarounds aus den Projekten (alle mit Bambu Studio 02.09.02.62; umgesetzt in `~/3D-Druck/_toolchain/`):
@@ -84,4 +84,4 @@ Workarounds aus den Projekten (alle mit Bambu Studio 02.09.02.62; umgesetzt in `
 - **Flache Presets für `--load-settings`** behalten `"from": "system"`, sonst „process not compatible with printer“. Beleg: JC1 `src/jc1/slicer.py` (`schreibe_flach`).
 - **Wechsel und Spülmasse** stehen nicht in `slice_info.config`, sondern in `result.json` des Laufs: `sliced_plates[].filament_change_times`, Spülmasse = Σ (`total_used_g` − `main_used_g`). Beleg: JC1 `src/jc1/slicer.py`; Schlüssel in der Toolchain-Probe 2026-12-02 bestätigt.
 - **Scarf Seam** erzeugt die Kommandozeile nicht. Beleg: JC1 `docs/druckbericht.md` (Gegenprobe am G-Code).
-- **Ergebnis-3MF nicht byte-gleich:** Zwei Läufe auf dieselbe Projekt-3MF ergaben byte-gleichen G-Code (`plate_1.gcode`), aber verschiedene `.gcode.3mf` (Toolchain-Probe 2026-12-02, Würfel). Reproduzierbar muss deshalb die Projekt-3MF sein; das Slice-Ergebnis wird über einen Schlüssel aus 3MF-Bytes, Bambu-Version, Preset-Dateien und Argumenten wiederverwendet (`toolchain.cache.platten_schluessel`).
+- **Ergebnis-3MF nicht byte-gleich:** Zwei Läufe auf dieselbe Projekt-3MF ergaben byte-gleichen G-Code (`plate_1.gcode`), aber verschiedene `.gcode.3mf` (Toolchain-Probe 2026-12-02, Würfel). Reproduzierbar muss deshalb die Projekt-3MF sein; das Slicer-Ergebnis wird über einen Schlüssel aus 3MF-Bytes, Bambu-Version, Preset-Dateien und Argumenten wiederverwendet (`toolchain.cache.platten_schluessel`).

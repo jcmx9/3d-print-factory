@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import atexit
+import os
 import shutil
 import sys
 import tempfile
@@ -28,6 +29,8 @@ def _laden() -> None:
 
 
 _laden()
+# Tests öffnen nie einen Browser (anzeige.AUS_VARIABLE).
+os.environ.setdefault("TOOLCHAIN_OHNE_BROWSER", "1")
 
 
 def pytest_configure(config: pytest.Config) -> None:

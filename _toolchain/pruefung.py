@@ -76,7 +76,7 @@ def readme_paritaet(wurzel: Path, gate: bool = False) -> list[Befund]:
     Überschriften, gleiche Version und gleicher Stand in der Kopfzeile.
 
     Fehlt eine der beiden: Hinweis (Erstanlage, die Readmes schreibt der
-    Release-Manager), im Gate-Modus Fehler."""
+    Engineer), im Gate-Modus Fehler."""
     p = "readme"
     de, en = wurzel / "README.md", wurzel / "README.en.md"
     fehlend = [d.name for d in (de, en) if not d.is_file()]
@@ -219,7 +219,7 @@ def standard_stand(wurzel: Path, standard: Path | None = STANDARD) -> list[Befun
 
     ``docs/standard.txt`` im Projekt nennt die Version, nach der es migriert und
     reviewt ist; ``VERSION`` im Standard-Ordner die aktuelle. Fehlt die
-    Projektdatei oder ist sie älter → Fehler (Migration und volles Review laut
+    Projektdatei oder ist sie älter → Fehler (Migration laut ``MIGRATION.md``, siehe
     ``CLAUDE.md``, „Continuous Improvement Process“). Fehlt der Standard-Ordner
     → Hinweis.
     """
@@ -237,7 +237,7 @@ def standard_stand(wurzel: Path, standard: Path | None = STANDARD) -> list[Befun
                 FEHLER,
                 p,
                 f"Projekt auf Standard {v_proj}, aktuell {v_std}: "
-                "Migration und volles Review nötig",
+                "Migration laut MIGRATION.md nötig",
             )
         ]
     return []
@@ -605,4 +605,139 @@ def bambu_version(
         )
         for v in genannt
         if _version_tupel(v) != ist
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Slices und Phasen
+# ---------------------------------------------------------------------------
+
+#: Pflichtfelder einer Slice-Datei ``docs/slices/*.md`` (Aufzählungszeilen).
+SLICE_FELDER = ("Ziel", "Spec", "Scope", "Abnahme", "Basis", "Status")
+SLICE_STATUS = ("offen", "in Arbeit", "Review", "fertig")
+_SLICE_FELD = re.compile(r"^\s*[-*]\s+\*\*([^*:]+):\*\*[ \t]*(.*)$", re.MULTILINE)
+_HASH = re.compile(r"\b[0-9a-fA-F]{7,40}\b")
+_BEFEHL = re.compile(r"`[^`\n]*\S[^`\n]*`")
+
+
+def _slice_felder(text: str) -> dict[str, str]:
+    """Feldname → Wert der ersten Zeile ``- **Feld:** Wert``."""
+    felder: dict[str, str] = {}
+    for m in _SLICE_FELD.finditer(text):
+        felder.setdefault(m.group(1).strip(), m.group(2).strip())
+    return felder
+
+
+def _git_commit_vorhanden(wurzel: Path, hashwert: str) -> bool | None:
+    """True/False: Commit existiert im Repository von ``wurzel``; None: kein Git."""
+    try:
+        repo = subprocess.run(
+            ["git", "rev-parse", "--git-dir"],
+            cwd=wurzel,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if repo.returncode != 0:
+            return None
+        r = subprocess.run(
+            ["git", "cat-file", "-e", f"{hashwert}^{{commit}}"],
+            cwd=wurzel,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return None
+    return r.returncode == 0
+
+
+def slices(wurzel: Path) -> list[Befund]:
+    """Slice-Dateien ``docs/slices/*.md`` prüfen.
+
+    Pflichtfelder (Aufzählungszeilen ``- **Feld:** Wert``, nicht leer):
+    :data:`SLICE_FELDER`. Fehler: Feld fehlt, Status nicht in
+    :data:`SLICE_STATUS`, Abnahme ohne Befehl in Backticks, Basis ohne Hash,
+    Status „fertig“ ohne ``- **Commit:**`` mit Hash (7–40 Hex), Hash nicht im Git
+    (``git cat-file -e <hash>^{commit}``). Ohne Git: Hinweis, Hashes ungeprüft.
+    Ohne ``docs/slices``: Hinweis „keine Slices“."""
+    p = "slices"
+    ordner = wurzel / "docs" / "slices"
+    dateien = sorted(ordner.glob("*.md")) if ordner.is_dir() else []
+    if not dateien:
+        return [Befund(HINWEIS, p, "keine Slices (docs/slices/*.md)")]
+    befunde: list[Befund] = []
+    ohne_git = False
+    for datei in dateien:
+        name = f"docs/slices/{datei.name}"
+        felder = _slice_felder(datei.read_text(encoding="utf-8"))
+        for feld in SLICE_FELDER:
+            if not felder.get(feld):
+                befunde.append(Befund(FEHLER, p, f"{name}: Feld '{feld}' fehlt"))
+        status = felder.get("Status", "")
+        if status and status not in SLICE_STATUS:
+            befunde.append(
+                Befund(
+                    FEHLER,
+                    p,
+                    f"{name}: Status {status!r} unbekannt ({' | '.join(SLICE_STATUS)})",
+                )
+            )
+        abnahme = felder.get("Abnahme", "")
+        if abnahme and not _BEFEHL.search(abnahme):
+            befunde.append(
+                Befund(FEHLER, p, f"{name}: Abnahme ohne Befehl in Backticks")
+            )
+        hashes: list[tuple[str, str]] = []
+        basis = felder.get("Basis", "")
+        if basis:
+            if m := _HASH.search(basis):
+                hashes.append(("Basis", m.group(0)))
+            else:
+                befunde.append(Befund(FEHLER, p, f"{name}: Basis ohne Commit-Hash"))
+        if status == "fertig":
+            commit = felder.get("Commit", "")
+            if m := _HASH.search(commit):
+                hashes.append(("Commit", m.group(0)))
+            else:
+                befunde.append(
+                    Befund(
+                        FEHLER,
+                        p,
+                        f"{name}: Status fertig ohne '- **Commit:**' mit Hash",
+                    )
+                )
+        for feld, hashwert in hashes:
+            vorhanden = _git_commit_vorhanden(wurzel, hashwert)
+            if vorhanden is None:
+                ohne_git = True
+            elif not vorhanden:
+                befunde.append(
+                    Befund(FEHLER, p, f"{name}: {feld} {hashwert} nicht im Git")
+                )
+    if ohne_git:
+        befunde.append(Befund(HINWEIS, p, "kein Git-Repository, Hashes ungeprüft"))
+    return befunde
+
+
+#: Pflichteintrag in ``docs/entscheidungen.md``, bevor Druckdaten entstehen.
+FREIGABE_ENTWURF = "Freigabe Lastenheft und Entwurf"
+
+
+def phasen(wurzel: Path) -> list[Befund]:
+    """Phasenfolge: Druckdaten (Dateien unter ``export/3MF/``) erst nach der
+    Freigabe von Lastenheft und Entwurf (eine Zeile in ``docs/entscheidungen.md``
+    mit :data:`FREIGABE_ENTWURF` und Commit-Hash), sonst Fehler. Ohne ``export/3MF``: nichts."""
+    ordner = wurzel / "export" / "3MF"
+    if not ordner.is_dir() or not any(d.is_file() for d in ordner.rglob("*")):
+        return []
+    entscheidungen = wurzel / "docs" / "entscheidungen.md"
+    if entscheidungen.is_file():
+        for zeile in entscheidungen.read_text(encoding="utf-8").splitlines():
+            if FREIGABE_ENTWURF.lower() in zeile.lower() and re.search(
+                r"\b[0-9a-f]{7,40}\b", zeile
+            ):
+                return []
+    return [
+        Befund(FEHLER, "phasen", "Druckdaten ohne Freigabe von Lastenheft und Entwurf")
     ]

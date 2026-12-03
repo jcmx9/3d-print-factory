@@ -38,7 +38,7 @@ Haftung: PETG/PCTG haftet auf Textured PEI stark; ohne Trennmittel können sich 
   - Elastomere (TPU) sind ausgenommen, weil `temperature_vitrification` dort keine Gebrauchsgrenze beschreibt; die Grenze kommt aus dem Datenblatt des Herstellers.
 - **PLA und PETG/PCTG** nicht im Auto-Innenraum, nicht auf der sonnigen Fensterbank und nicht in der Spülmaschine (Tabelle unten).
 - **Außeneinsatz:** ASA; PETG/PCTG nur beschattet und unbelastet; kein PLA (UV, Wärme, Kälte; Tabelle unten).
-- **Materialmix im Verbund:** Batch-Platten bündeln nur gleiches Material (`~/3D-Druck/CLAUDE.md`, „Druckverzeichnis (Batch-Druck)“). Verschiedene Materialien in einem Teil oder als Stützschnittstelle nur innerhalb einer Gruppe – A: PLA; B: PETG/PCTG; C: ASA/ABS/PC. TPU, PA und faserverstärkte Filamente werden nicht gemischt.
+- **Materialmix im Verbund:** Batch-Platten bündeln nur gleiches Material (`~/3D-Druck/_reference/methoden/engineer.md`, „Druckverzeichnis (Batch-Druck)“). Verschiedene Materialien in einem Teil oder als Stützschnittstelle nur innerhalb einer Gruppe – A: PLA; B: PETG/PCTG; C: ASA/ABS/PC. TPU, PA und faserverstärkte Filamente werden nicht gemischt.
 - **TPU:** AMS-Einschränkungen laut `~/3D-Druck/_reference/p2s-ams2pro.md`.
 
 Typische Umgebungen. Die Temperaturen sind Annahmen; liegt ein Messwert vor, gilt er. Die Materialzuordnung folgt der Wärmeregel oben mit den Preset-Werten (Stand Bambu Studio 02.09.02) und ist bei anderem Preset neu zu prüfen.

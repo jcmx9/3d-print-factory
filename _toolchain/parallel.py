@@ -108,25 +108,39 @@ def occt_begrenzen(threads: int = OCCT_THREADS) -> int | None:
     return int(pool.NbThreads())
 
 
-def _pool(arbeiter: int, frisch: bool) -> ProcessPoolExecutor:
+def occt_anteil(arbeiter: int) -> int:
+    """OCCT-Threads je Arbeitsprozess nach Budgetanteil (Kernzahl / Arbeiter).
+
+    Beschleunigt Modelle deutlich (Vase: 133 s → 40 s). Nur verwenden, wenn im
+    Projekt belegt ist, dass STEP, STL und 3MF damit byte-gleich bleiben;
+    sonst ist der Wechsel exportwirksam (neue Druckfreigabe)."""
+    return max(1, kerne() // max(1, arbeiter))
+
+
+def _pool(
+    arbeiter: int, frisch: bool, occt_threads: int = OCCT_THREADS
+) -> ProcessPoolExecutor:
     kontext = multiprocessing.get_context("spawn")
     return ProcessPoolExecutor(
         max_workers=max(1, arbeiter),
         mp_context=kontext,
         initializer=arbeiter_start,
-        initargs=(list(sys.path),),
+        initargs=(list(sys.path), occt_threads),
         max_tasks_per_child=1 if frisch else None,
     )
 
 
-def geometrie_pool(arbeiter: int) -> ProcessPoolExecutor:
-    """Pool mit wiederverwendeten Prozessen (Geometrie, STL, Ansichten, 3MF)."""
-    return _pool(arbeiter, frisch=False)
+def geometrie_pool(
+    arbeiter: int, occt_threads: int = OCCT_THREADS
+) -> ProcessPoolExecutor:
+    """Pool mit wiederverwendeten Prozessen (Geometrie, STL, Ansichten, 3MF);
+    ``occt_threads`` siehe :func:`occt_anteil`."""
+    return _pool(arbeiter, frisch=False, occt_threads=occt_threads)
 
 
-def step_pool(arbeiter: int) -> ProcessPoolExecutor:
+def step_pool(arbeiter: int, occt_threads: int = OCCT_THREADS) -> ProcessPoolExecutor:
     """Pool mit frischem Prozess je Auftrag (STEP-Export)."""
-    return _pool(arbeiter, frisch=True)
+    return _pool(arbeiter, frisch=True, occt_threads=occt_threads)
 
 
 class Sammelfehler(RuntimeError):
@@ -166,8 +180,30 @@ def ausfuehren(
     return ergebnisse
 
 
+def brep_step_export(brep: str, ziel: str, label: str) -> str:
+    """EXPORTWIRKSAM: Arbeitsauftrag für :func:`step_pool`: eine bereits gerechnete
+    Form aus ``brep`` (``build/cache/…``) laden und als STEP nach ``ziel`` schreiben.
+
+    Der Umweg über BREP ändert nachweislich letzte Ziffern der STEP (``-0.`` → ``0.``)
+    und das STL-Netz (Vase, 2026-12-02); einführen nur zusammen mit einer neuen
+    Druckfreigabe.
+
+    So wird jedes Modell genau einmal gerechnet; der frische Prozess (wegen der
+    STEP-Kennungen) lädt nur die exakte Geometrie. Bevorzugt vor
+    :func:`step_export`, das das Modell neu rechnet."""
+    from build123d import export_step, import_brep
+
+    form = import_brep(brep)
+    form.label = label
+    Path(ziel).parent.mkdir(parents=True, exist_ok=True)
+    if not export_step(form, ziel):
+        raise RuntimeError(f"STEP-Export fehlgeschlagen: {brep} → {ziel}")
+    return ziel
+
+
 def step_export(modul: str, funktion: str, ziel: str, label: str) -> str:
-    """Arbeitsauftrag für :func:`step_pool`: ``<modul>.<funktion>()`` aufrufen und als
+    """Veraltet, rechnet das Modell im STEP-Prozess neu; :func:`brep_step_export`
+    verwenden. Arbeitsauftrag für :func:`step_pool`: ``<modul>.<funktion>()`` aufrufen und als
     STEP nach ``ziel`` schreiben (ohne festen Zeitstempel – der kommt im Nachschritt
     über :func:`.deterministisch.step_zeitstempel`). Rückgabe: ``ziel``."""
     import importlib

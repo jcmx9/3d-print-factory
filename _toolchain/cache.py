@@ -22,9 +22,11 @@ Teil-Schlüssel).
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import platform
+import re
 import shutil
 import sys
 import zipfile
@@ -37,7 +39,7 @@ from pathlib import Path
 
 #: Dateien direkt in ``src/<paket>/``, die nicht in den Teil-Schlüssel eingehen
 #: (sie betreffen nur Platten bzw. Montage, nicht die Geometrie der Teile).
-AUSGENOMMEN_DATEIEN = frozenset({"platten.py", "montage.py"})
+AUSGENOMMEN_DATEIEN = frozenset({"platten.py", "montage.py", "check.py", "pruefung.py"})
 #: Ordner direkt in ``src/<paket>/``, die nicht in den Teil-Schlüssel eingehen.
 AUSGENOMMEN_ORDNER = frozenset({"web"})
 #: Überall ignoriert: Interpreter- und Werkzeugreste.
@@ -45,6 +47,10 @@ IGNORIERT = frozenset(
     {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".DS_Store"}
 )
 IGNORIERTE_ENDUNGEN = frozenset({".pyc", ".pyo"})
+#: Dokumentation geht nicht in den Teil-Schlüssel ein.
+SCHLUESSEL_OHNE_ENDUNGEN = frozenset({".md", ".txt"})
+#: Toolchain-Module, die die Ausgaben nicht beeinflussen (nur Prüfung, Messung).
+TOOLCHAIN_OHNE_WIRKUNG = frozenset({"pruefung.py", "laufzeit.py"})
 
 #: Pakete, deren Version in den Teil-Schlüssel eingeht (fehlende werden übersprungen).
 WERKZEUG_PAKETE = (
@@ -82,6 +88,31 @@ def datei_sha(pfad: Path) -> str:
     return h.hexdigest()
 
 
+def inhalt_sha(pfad: Path) -> str:
+    """Wie :func:`datei_sha`, aber Python-Quellen werden ohne Kommentare und
+    Docstrings verglichen (AST): reine Dokumentationsänderungen rechnen nichts neu.
+    Nicht parsebare Dateien: Hash über die Bytes."""
+    if pfad.suffix != ".py":
+        return datei_sha(pfad)
+    try:
+        baum = ast.parse(pfad.read_text(encoding="utf-8"))
+    except (SyntaxError, UnicodeDecodeError):
+        return datei_sha(pfad)
+    for knoten in ast.walk(baum):
+        if isinstance(
+            knoten, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
+        ):
+            rumpf = knoten.body
+            if (
+                rumpf
+                and isinstance(rumpf[0], ast.Expr)
+                and isinstance(rumpf[0].value, ast.Constant)
+                and isinstance(rumpf[0].value.value, str)
+            ):
+                knoten.body = rumpf[1:] or [ast.Pass()]
+    return sha("ast", ast.dump(baum, include_attributes=False))
+
+
 def _ignoriert(pfad: Path) -> bool:
     return any(t in IGNORIERT for t in pfad.parts) or pfad.suffix in IGNORIERTE_ENDUNGEN
 
@@ -94,11 +125,13 @@ def quell_dateien(paket_ordner: Path) -> list[Path]:
         if not p.is_file():
             continue
         rel = p.relative_to(paket_ordner)
-        if _ignoriert(rel):
+        if _ignoriert(rel) or rel.suffix in SCHLUESSEL_OHNE_ENDUNGEN:
             continue
         if len(rel.parts) == 1 and rel.name in AUSGENOMMEN_DATEIEN:
             continue
         if len(rel.parts) > 1 and rel.parts[0] in AUSGENOMMEN_ORDNER:
+            continue
+        if rel.parts[0] == "toolchain" and rel.name in TOOLCHAIN_OHNE_WIRKUNG:
             continue
         ergebnis.append(p)
     return sorted(ergebnis, key=lambda p: p.relative_to(paket_ordner).as_posix())
@@ -131,7 +164,7 @@ def quellen_schluessel(
     teile: list[str] = ["quellen", paket, json.dumps(w, sort_keys=True)]
     for datei in quell_dateien(ordner):
         rel = datei.relative_to(ordner).as_posix()
-        teile.append(f"{rel}:{datei_sha(datei)}")
+        teile.append(f"{rel}:{inhalt_sha(datei)}")
     for name in ("uv.lock", ".python-version"):
         teile.append(f"{name}:{datei_sha(wurzel / name)}")
     return sha(*teile)
@@ -163,8 +196,20 @@ def zip_inhalt_schluessel(daten: bytes) -> str:
         return sha("bytes", daten)
     teile: list[bytes | str] = ["zip"]
     for name in sorted(eintraege):
-        teile += [name, eintraege[name]]
+        teile += [name, _ohne_datum(eintraege[name])]
     return sha(*teile)
+
+
+#: Datumsangaben im 3MF-Inhalt (``3D/3dmodel.model``), die aus dem Release-Datum
+#: stammen; sie dürfen den Platten-Schlüssel nicht ändern (ein Release-Bump soll
+#: nicht neu slicen).
+_DATUM_META = re.compile(
+    rb'(<metadata\s+name="(?:CreationDate|ModificationDate)"\s*>)[^<]*(</metadata>)'
+)
+
+
+def _ohne_datum(inhalt: bytes) -> bytes:
+    return _DATUM_META.sub(rb"\1\2", inhalt)
 
 
 def platten_schluessel(

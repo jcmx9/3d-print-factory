@@ -8,7 +8,7 @@ Die `CLAUDE.md` ist der verbindliche Teamstandard für alle 3D-Druck-Projekte. C
 
 ## Ablage
 
-Aufbau von `~/3D-Druck/` und jedes Projektordners: `CLAUDE.md`, Abschnitt „Projektstruktur“. Was in `_reference/`, `_toolchain/` und `_viewer/` wofür gilt: `CLAUDE.md`, Abschnitt „Referenzdateien“.
+Aufbau eines Projektordners: `_reference/methoden/engineer.md`, „Projektstruktur“. Was wann geladen wird (Kern, Methodenkarten in `_reference/methoden/`, Referenzwissen, `_toolchain/`, `_viewer/`): `CLAUDE.md`, „Kontextschichten“.
 
 ## Wo Claude Code starten?
 
@@ -26,9 +26,9 @@ Außerhalb von `~/3D-Druck/` gilt der Standard **nicht**.
 
 1. Claude Code im passenden Ordner starten (siehe oben).
 2. Den Wunsch in einem Satz nennen, z. B. „Konstruiere einen Wandhalter für meine Kopfhörer.“
-3. Claude führt als Product Owner durch den Ablauf laut `CLAUDE.md`, Abschnitt „Ablauf“.
-4. Früh im Ablauf erscheint ein Entwurf im Viewer (`build/entwurf/`); Lastenheft und Entwurf gibst du frei, erst danach wird gerechnet.
-5. Nach dem Druck den Messplan abarbeiten und Rückmeldung geben (Messwert, „zu stramm“, Foto, Fehldruck); wie sie verarbeitet wird, steht in `CLAUDE.md`, Abschnitt „Phasen“.
+3. Claude führt als Lead durch den Ablauf (`CLAUDE.md`, „Ablauf“); Engineer, Fachgutachter und Reviewer arbeiten als Subagenten in kleinen Slices (`docs/slices/`), Entscheidungen bekommst du einzeln als „Entscheidungsbedarf“.
+4. Früh im Ablauf öffnet sich ein Entwurf im Viewer (`build/entwurf/`); Lastenheft und Entwurf gibst du frei, erst danach wird gerechnet.
+5. Nach dem Druck den Messplan abarbeiten und Rückmeldung geben (Messwert, „zu stramm“, Foto, Fehldruck); wie sie verarbeitet wird, steht in `_reference/methoden/lead.md`, „Phasen“.
 
 ## Projektspezifische Regeln
 
@@ -36,7 +36,7 @@ Braucht ein Projekt eigene Regeln, kommt eine zusätzliche `CLAUDE.md` in den Pr
 
 ## Neuer Stand des Standards
 
-Ändert sich der Standard (`VERSION`), bringt die nächste Sitzung in jedem Projekt dieses zuerst auf den neuen Stand und reviewt es vollständig; Regeln: `CLAUDE.md`, „Continuous Improvement Process (CIP)“.
+Ändert sich der Standard (`VERSION`), setzt die nächste Sitzung in jedem Projekt zuerst die Hinweise aus `MIGRATION.md` um; Regeln: `CLAUDE.md`, „Continuous Improvement Process (CIP)“.
 
 ## Den Standard ändern
 

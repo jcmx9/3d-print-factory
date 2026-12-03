@@ -11,7 +11,7 @@ Einzige Quelle für die Werkzeuge des Teams. Alle Werkzeuge sind freie Open-Sour
 | Python | Sprache für Modell, Export, Tests | PSF | über uv je Projekt (`.python-version`) | Homebrew 3.12–3.14 im PATH; `python3` im PATH ist das System-Python 3.9 und wird nicht verwendet |
 | Bambu Studio | Slicen, 3MF, Druckzeit und Gewicht (auch per Kommandozeile) | AGPL-3.0 | Download beim Hersteller | installiert, 02.09.02.62 |
 | Blender | Darstellung und Rendering, optional USDZ | GPL | `brew install --cask blender` | installiert, 5.2.3 LTS |
-| FreeCAD (mit CalculiX und Gmsh) | FEM-Variantenvergleich auf Basis der STEP-Datei, STEP-Kontrolle | LGPL-2.1+ (CalculiX, Gmsh: GPL) | `brew install --cask freecad` | **nicht installiert** – nur nötig, wenn der Statiker FEM einsetzt |
+| FreeCAD (mit CalculiX und Gmsh) | FEM-Variantenvergleich auf Basis der STEP-Datei, STEP-Kontrolle | LGPL-2.1+ (CalculiX, Gmsh: GPL) | `brew install --cask freecad` | **nicht installiert** – nur nötig, wenn der Fachgutachter Statik FEM einsetzt |
 
 ## Projektabhängigkeiten (je Projekt über uv, Version in `uv.lock`)
 

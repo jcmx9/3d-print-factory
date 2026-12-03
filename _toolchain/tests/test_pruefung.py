@@ -333,3 +333,100 @@ def test_standard_stand(tmp_path: Path) -> None:
     (proj / "docs" / "standard.txt").write_text("2026.12.0\n")
     assert p.standard_stand(proj, std) == []
     assert p.standard_stand(proj, tmp_path / "nichts")[0].stufe == p.HINWEIS
+
+
+def _slice(status: str = "offen", basis: str = "abc1234", extra: str = "") -> str:
+    return (
+        "# Slice 1\n\n"
+        "- **Ziel:** Halter tragen\n"
+        "- **Spec:** docs/lastenheft.md L1\n"
+        "- **Scope:** src/demo/teile/halter.py\n"
+        "- **Abnahme:** `uv run check`\n"
+        f"- **Basis:** {basis}\n"
+        f"- **Status:** {status}\n" + extra
+    )
+
+
+def test_slices_ohne_ordner_und_ohne_git(tmp_path: Path) -> None:
+    b = p.slices(tmp_path)
+    assert _stufen(b) == [p.HINWEIS] and "keine Slices" in b[0].text
+    ordner = tmp_path / "docs" / "slices"
+    ordner.mkdir(parents=True)
+    (ordner / "s1.md").write_text(_slice())
+    if shutil.which("git") is None or (
+        subprocess.run(
+            ["git", "rev-parse", "--git-dir"],
+            cwd=tmp_path,
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    ):
+        pytest.skip("tmp_path liegt in einem Git-Repository oder git fehlt")
+    b = p.slices(tmp_path)
+    assert _stufen(b) == [p.HINWEIS] and "ungeprüft" in b[0].text
+
+
+def test_slices_felder(tmp_path: Path) -> None:
+    ordner = tmp_path / "docs" / "slices"
+    ordner.mkdir(parents=True)
+    (ordner / "a.md").write_text(_slice().replace("- **Scope:**", "- Scope:"))
+    (ordner / "b.md").write_text(_slice(status="erledigt"))
+    (ordner / "c.md").write_text(
+        _slice().replace("`uv run check`", "läuft durch").replace("abc1234", "neu")
+    )
+    (ordner / "d.md").write_text(_slice(status="fertig"))
+    texte = [x.text for x in p.slices(tmp_path) if x.stufe == p.FEHLER]
+    assert "docs/slices/a.md: Feld 'Scope' fehlt" in texte
+    assert any(t.startswith("docs/slices/b.md: Status 'erledigt'") for t in texte)
+    assert "docs/slices/c.md: Abnahme ohne Befehl in Backticks" in texte
+    assert "docs/slices/c.md: Basis ohne Commit-Hash" in texte
+    assert any(t.startswith("docs/slices/d.md: Status fertig ohne") for t in texte)
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git fehlt")
+def test_slices_git(tmp_path: Path) -> None:
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    git("init", "-q")
+    git("config", "user.email", "test@example.invalid")
+    git("config", "user.name", "test")
+    (tmp_path / "a.txt").write_text("a")
+    git("add", "a.txt")
+    git("commit", "-qm", "init")
+    basis = git("rev-parse", "HEAD")
+    ordner = tmp_path / "docs" / "slices"
+    ordner.mkdir(parents=True)
+    datei = ordner / "s1.md"
+    datei.write_text(_slice(basis=basis[:7]))
+    assert p.slices(tmp_path) == []
+    datei.write_text(_slice("fertig", basis, f"- **Commit:** {basis[:10]}\n"))
+    assert p.slices(tmp_path) == []
+    datei.write_text(_slice("fertig", basis, "- **Commit:** deadbeef00\n"))
+    b = p.slices(tmp_path)
+    assert _stufen(b) == [p.FEHLER] and "Commit deadbeef00 nicht im Git" in b[0].text
+    datei.write_text(_slice(basis="0000000"))
+    assert "Basis 0000000 nicht im Git" in p.slices(tmp_path)[0].text
+
+
+def test_phasen(tmp_path: Path) -> None:
+    assert p.phasen(tmp_path) == []
+    (tmp_path / "export" / "3MF" / "single").mkdir(parents=True)
+    assert p.phasen(tmp_path) == []  # leere Ordner sind keine Druckdaten
+    (tmp_path / "export" / "3MF" / "single" / "halter.3mf").write_bytes(b"x")
+    b = p.phasen(tmp_path)
+    assert _stufen(b) == [p.FEHLER]
+    assert b[0].text == "Druckdaten ohne Freigabe von Lastenheft und Entwurf"
+    (tmp_path / "docs").mkdir()
+    ent = tmp_path / "docs" / "entscheidungen.md"
+    ent.write_text("| 2026-12-03 | Konzept | … |\n")
+    assert _stufen(p.phasen(tmp_path)) == [p.FEHLER]
+    ent.write_text("| 2026-12-03 | Freigabe Lastenheft und Entwurf: ausstehend |\n")
+    assert p.phasen(tmp_path)[0].stufe == p.FEHLER  # ohne Commit-Hash
+    ent.write_text(
+        "| 2026-12-03 | Freigabe Lastenheft und Entwurf, Commit 1b8e008 | Kunde |\n"
+    )
+    assert p.phasen(tmp_path) == []

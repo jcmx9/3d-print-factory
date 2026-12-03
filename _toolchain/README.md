@@ -1,6 +1,6 @@
 # Toolchain-Vorlage
 
-Version 2026.12.1 · Teil des 3D-Druck-Standards (`~/3D-Druck/CLAUDE.md`)
+Version 2026.12.7 · Teil des 3D-Druck-Standards (`~/3D-Druck/CLAUDE.md`)
 
 ## Zweck
 
@@ -11,7 +11,7 @@ Gemeinsame Bausteine für `uv run build` und `uv run check` aller Projekte: Zwis
 - Ordner **ohne `tests/`** unverändert nach `src/<paket>/toolchain/` kopieren, `MANIFEST.sha256` eingeschlossen.
 - Die Kopie wird nie bearbeitet. `pruefung.vorlagen_abgleich` meldet jede Abweichung vom Manifest als Fehler, eine neuere Version im Standard als Warnung „veraltet“.
 - Im Projekt von ruff und mypy ausnehmen (geprüft wird die Vorlage, nicht die Kopie), z. B. `extend-exclude = ["src/<paket>/toolchain"]` bzw. `exclude`.
-- Import relativ: `from .toolchain import bambu, cache, deterministisch, parallel, pruefung`.
+- Import relativ: `from .toolchain import anzeige, bambu, cache, deterministisch, parallel, pruefung`.
 - Laufzeit: Python ≥ 3.12, Standardbibliothek; `parallel.step_export` und `parallel.occt_begrenzen` brauchen build123d/OCP.
 
 ## Zwischenspeicher
@@ -22,7 +22,7 @@ Ablage `build/cache/<art>/<name>/<schlüssel[:16]>/`, gültig erst mit Marke `.f
 |---|---|---|
 | Quellen | `quellen_schluessel` | alle Dateien in `src/<paket>/` (rekursiv, Toolchain-Kopie eingeschlossen) außer `platten.py`, `montage.py`, `web/`; `uv.lock`, `.python-version`, Werkzeugversionen (Python, build123d, OCP, ocp-tessellate, numpy) |
 | Teil | `teil_schluessel` | Quellen-Schlüssel, Teilename, weitere Parameter |
-| Platte (Slice-Lauf) | `platten_schluessel` | **Inhalt** der Projekt-3MF (sortierte Eintragsnamen und -inhalte, nicht die ZIP-Bytes), Bambu-Version, Preset-Hash (`preset_schluessel` über `preset_kette`), Kommandozeilen-Argumente |
+| Platte (Slicer-Lauf) | `platten_schluessel` | **Inhalt** der Projekt-3MF (sortierte Eintragsnamen und -inhalte, nicht die ZIP-Bytes), Bambu-Version, Preset-Hash (`preset_schluessel` über `preset_kette`), Kommandozeilen-Argumente |
 
 Build-Stand `build/cache/stand.json` (für `pruefung.export_aktuell`), erzeugt mit `stand_schluessel(wurzel, paket, teil_schluessel=None)`, geschrieben mit `Cache.stand_schreiben` erst am Ende eines vollständigen Builds (alle drei Pflicht):
 
@@ -45,6 +45,8 @@ Teil-Schlüssel (Name → `teil_schluessel`) sind optional, müssen in Build und
 
 ## Parallelität
 
+Jedes Modell wird so selten wie möglich gerechnet. **Achtung, exportwirksam:** Das Laden aus einer BREP (`import_brep`, `parallel.brep_step_export`) ändert nachweislich letzte Ziffern der STEP und das STL-Netz; bei bestehender Druckfreigabe nur mit neuer Freigabe einführen, in neuen Projekten von Anfang an. Für Ansichten, Baugruppenbild und Viewer ist der BREP-Rundweg **dokumentwirksam, nicht exportwirksam**: STEP, STL und 3MF bleiben unverändert, nur SVG, Teileverzeichnis und Viewer ändern sich geringfügig. Die Druckfreigabe bleibt bestehen; die Änderung wird committet, und „Reproduzierbar“ wird zur nächsten Druckfreigabe belegt. Ohne Exportwirkung: STEP direkt im Teil-Auftrag erzeugen, 3MF die STL-Vernetzung mitnutzen lassen, Ansichten als eigene Pool-Aufträge. OCCT-Threads je Prozess: Standard 1; `parallel.occt_anteil(arbeiter)` (Kernzahl / Arbeiter) beschleunigt Modelle stark, ist aber erst nach belegter Byte-Gleichheit von STEP, STL und 3MF im Projekt zu verwenden. Der Quellen-Schlüssel vergleicht Python-Dateien ohne Kommentare und Docstrings und lässt Prüf- und Dokumentationsdateien (`check.py`, `pruefung.py`, `laufzeit.py`, `*.md`, `*.txt`) aus. Ansichten (SVG) großer Freiformteile werden mit dem Teil-Schlüssel zwischengespeichert.
+
 | Regel | Wert |
 |---|---|
 | Budget gesamt | `parallel.budget()`: ≤ Kerne, ≤ `TOOLCHAIN_ARBEITER`; gleichzeitige Pools teilen es mit `aufteilen` |
@@ -62,6 +64,35 @@ Teil-Schlüssel (Name → `teil_schluessel`) sind optional, müssen in Build und
 - **PDF:** `typst compile --creation-timestamp <unix_zeit(datum)>`.
 - **Sortierung:** Dateilisten, Manifest, Teile und Platten immer nach Name; `schreiben_wenn_anders` schreibt nur bei geändertem Inhalt.
 
+## Laufzeitbericht
+
+`laufzeit.Uhr` misst jeden Schritt (`with uhr.messen("teil/<name>/<schritt>")`), Dauern aus Pool-Prozessen kommen über `uhr.hinzufuegen`. `uhr.bericht(build/laufzeit.json)` gibt die zehn teuersten Posten mit Anteil aus und warnt ab 5 Minuten Gesamtdauer (`WARNGRENZE_S`). `build` misst Teile, Modellschritte, Exporte, Platten und Viewer; `check` ruft pytest mit `--durations=15` auf. Optimiert wird nur nach diesem Bericht, nie durch Ausprobieren.
+
+## Entwurf öffnen
+
+`uv run entwurf` öffnet jeden frisch erzeugten Entwurfs-Viewer mit `anzeige.oeffnen(datei)` im Standardbrowser: nicht blockierend (`open` auf macOS, sonst `xdg-open`, falls vorhanden; Ein- und Ausgaben auf `DEVNULL`, eigene Sitzung). Rückgabe `False`, wenn die Datei fehlt, kein Öffner da ist oder das Öffnen unerwünscht ist (`anzeige.gewuenscht`): Schalter `--still` auf der Kommandozeile oder Umgebungsvariable `TOOLCHAIN_OHNE_BROWSER` (`anzeige.AUS_VARIABLE`) gesetzt. Tests und Reviewer setzen die Variable immer (die Tests der Vorlage in `tests/conftest.py`).
+
+## Bewährte Beschleunigung (Pilot Vase, 2026-12-02: kalter Build 741 → 130 s, Check 107 → 36 s, Exporte byte-gleich)
+
+Erst mit dem Laufzeitbericht messen, dann in dieser Reihenfolge umsetzen; jede Maßnahme mit einem Lauf bestätigen.
+
+| Maßnahme | Gewinn (Vase) | Wirkung |
+|---|---|---|
+| Ansichten (SVG) als eigene Pool-Aufträge je Teil und Sicht | ≈ 137 s | keine |
+| Ansichten, Baugruppenbild und Viewer aus der BREP statt Neuaufbau, mit OCCT-Threads | 128 s | dokumentwirksam |
+| SVG-Kanten nur einmal in Bézier umwandeln, ohne Probe-Export | ≈ 122 s | keine |
+| STEP im Teil-Auftrag aus dem gerechneten Modell | 115 s | keine |
+| SVG als Polylinie, Sehnenfehler 0,05 mm | 61 s | dokumentwirksam |
+| Check: Netzprüfung parallel zu pytest, Schlüssel nur über die Prüffunktionen | Check −58 s | keine |
+| 3MF-Netz nutzt die STL-Vernetzung mit | 40 s | keine |
+| Quellen-Schlüssel per AST (ab 2026.12.6) | ≈ 130 s je Kommentaränderung | keine |
+| OCCT-Threads per `parallel.occt_anteil` nach belegter Byte-Gleichheit | Modell 122 → 38 s | keine |
+| Zwischenspeicher für das Baugruppenbild | ≈ 27 s | keine |
+
+Exportwirksam, nur mit neuer Druckfreigabe: STEP oder STL aus der BREP, Loft-Dichte, STL-Toleranz.
+
+Teileverzeichnis (Typst): Ansichten mit `image(a, width: 100%, height: 95mm, fit: "contain")` einbinden; nur `height` vergrößert flache Ansichten und schneidet sie ab.
+
 ## Check-Bausteine
 
 Jede Prüfung liefert `Befund`-Listen; `melden` gibt aus, `exit_code` ist 1 bei mindestens einem Fehler. Gate-Modus (`uv run check --gate`, vor Druckfreigabe und Release) macht aus Hinweis bzw. Warnung einen Fehler, wo die Spalte das nennt.
@@ -76,12 +107,15 @@ Jede Prüfung liefert `Befund`-Listen; `melden` gibt aus, `exit_code` ist 1 bei 
 | `v_nummern(lastenheft, [params, platten])` | `V<n>` unter „Auslegungswerte“ ohne `# V<n>` in einer der Dateien oder umgekehrt | – | – |
 | `zukaufteile(csv, params)` | Parameter fehlt oder kein Literal, „Maß“ ohne Zahl, Abweichung > 1e-6 | – | – |
 | `bambu_version(druckbericht, installiert, gate)` | – | Warnung: Abweichung, Eintrag oder Druckbericht fehlt; Hinweis: Bambu nicht installiert | Abweichung/Fehlen = Fehler |
-| `standard_stand(wurzel, standard)` | `docs/standard.txt` fehlt oder älter als `~/3D-Druck/VERSION` (Migration und volles Review nötig) | Hinweis: Standard-Ordner fehlt | wie ohne Gate |
+| `slices(wurzel)` | Datei in `docs/slices/*.md` ohne Feld `Ziel`, `Spec`, `Scope`, `Abnahme`, `Basis` oder `Status`; Status nicht `offen`, `in Arbeit`, `Review`, `fertig`; Abnahme ohne Befehl in Backticks; Basis ohne Hash; `fertig` ohne `Commit` mit Hash (7–40 Hex); Basis- oder Commit-Hash nicht im Git | Hinweis: keine Slices; kein Git (Hashes ungeprüft) | – |
+| `phasen(wurzel)` | Dateien unter `export/3MF/`, aber keine Zeile „Freigabe Lastenheft und Entwurf“ mit Commit-Hash in `docs/entscheidungen.md` | – (ohne `export/3MF/` nichts) | – |
+| `standard_stand(wurzel, standard)` | `docs/standard.txt` fehlt oder älter als `~/3D-Druck/VERSION` (Migration laut `MIGRATION.md` nötig) | Hinweis: Standard-Ordner fehlt | wie ohne Gate |
 
 Regeln im Einzelnen:
 
-- **Prüfart ohne Test** (`ohne_test_erlaubt`): Die Prüfart *beginnt* mit dem ganzen Wort „Druck“, „Sicht“ oder „Review“ bzw. „Druck-/Sichtprüfung“, „-probe“, „-kontrolle“ (Groß/Klein egal). Zulässig: „Druckprüfung“, „Druck: Messung mit Messschieber“, „Sichtprüfung“, „Review Produktdesigner“. Nicht zulässig: „Drucklage“ (kein Prüfverfahren), „Test am Modell; Druck: …“, „Messung am Druck“ – das Verfahren gehört an den Anfang.
+- **Prüfart ohne Test** (`ohne_test_erlaubt`): Die Prüfart *beginnt* mit dem ganzen Wort „Druck“, „Sicht“ oder „Review“ bzw. „Druck-/Sichtprüfung“, „-probe“, „-kontrolle“ (Groß/Klein egal). Zulässig: „Druckprüfung“, „Druck: Messung mit Messschieber“, „Sichtprüfung“, „Review Fachgutachter Design“. Nicht zulässig: „Drucklage“ (kein Prüfverfahren), „Test am Modell; Druck: …“, „Messung am Druck“ – das Verfahren gehört an den Anfang.
 - **Zukaufteile:** Spalte „Parameter“ (optional) nennt einen Namen in `params.py`, Spalte „Maß“ den Wert (erste Zahl, Dezimalkomma erlaubt). Der Parameterwert wird per `ast.literal_eval` gelesen, nie importiert; abgeleitete Ausdrücke (`A * 2`) gelten als fehlend. Zeilen ohne Parameter werden übersprungen, eine fehlende CSV ebenso. Trennzeichen `,` `;` Tab.
+- **Slices:** je Datei Aufzählungszeilen `- **Feld:** Wert` (nicht leer); geprüft wird die erste Zeile je Feld. Hashes per `git cat-file -e <hash>^{commit}` im Projekt-Git.
 - **Bambu-Version:** jede Angabe „Bambu-Studio-Version … x.y.z“ im Druckbericht wird feldweise numerisch mit `bambu.version(bambu.finden())` verglichen (`02.09.02.62` = `2.9.2.62`).
 
 ## API
@@ -92,7 +126,9 @@ Regeln im Einzelnen:
 | `deterministisch` | `release_datum(wurzel, ersatz=None)`, `freigabe_datum`, `zeitpunkt`, `unix_zeit`, `zip_schreiben`, `zip_normalisieren`, `step_zeitstempel`, `json_text`, `json_schreiben`, `runden`, `schreiben_wenn_anders` |
 | `parallel` | `kerne`, `budget`, `aufteilen`, `geometrie_pool`, `step_pool`, `ausfuehren` → `Sammelfehler`, `step_export`, `occt_begrenzen` |
 | `bambu` | `finden`, `version`, `profilordner`, `preset_kette`, `preset_flach`, `flach_schreiben`, `presets_hash`, `bauraum`, `anwendungs_kennung`, `PLATTEN_METADATEN`, `SLICE_PARALLEL`, `slicen`, `alle_slicen`, `slice_info_lesen`, `schaetzung`, `pruefen`, `SliceErgebnis` |
-| `pruefung` | `Befund`, `melden`, `exit_code`, `readme_paritaet`, `vorlagen_abgleich`, `manifest_schreiben`, `export_aktuell`, `git_stand`, `l_nummern_matrix`, `ohne_test_erlaubt`, `v_nummern`, `param_werte`, `zukaufteile`, `bambu_version`, `standard_stand` |
+| `anzeige` | `gewuenscht(argv=None)`, `oeffnen(datei, argv=None)`, `AUS_VARIABLE`, `STILL` |
+| `laufzeit` | `Uhr` (`messen`, `hinzufuegen`, `teuerste`, `bericht`), `WARNGRENZE_S` |
+| `pruefung` | `Befund`, `melden`, `exit_code`, `readme_paritaet`, `vorlagen_abgleich`, `manifest_schreiben`, `export_aktuell`, `git_stand`, `l_nummern_matrix`, `ohne_test_erlaubt`, `v_nummern`, `param_werte`, `zukaufteile`, `bambu_version`, `standard_stand`, `slices`, `SLICE_FELDER`, `SLICE_STATUS`, `phasen`, `FREIGABE_ENTWURF` |
 
 `ersatz` in `release_datum` ist nur ein letzter Ausweg für Werkzeuge ohne Projektdokumente; Projekte übergeben ihn nicht.
 
@@ -158,6 +194,8 @@ befunde += p.melden(
     ),
     "bambu-version",
 )
+befunde += p.melden(p.slices(WURZEL), "slices")
+befunde += p.melden(p.phasen(WURZEL), "phasen")
 befunde += p.melden(p.git_stand(WURZEL, gate=args.gate), "git")
 raise SystemExit(p.exit_code(befunde))
 ```
@@ -171,7 +209,8 @@ uv run --no-project --with pytest --with build123d \
   python -m pytest -q -p no:cacheprovider ~/3D-Druck/_toolchain/tests
 uvx ruff check --no-cache --line-length 88 ~/3D-Druck/_toolchain
 uvx ruff format --no-cache --check --line-length 88 ~/3D-Druck/_toolchain
-uvx mypy --strict <scratch>/toolchain   # Symlink toolchain → ~/3D-Druck/_toolchain
+# mypy: Symlink <scratch>/mypy/toolchain → ~/3D-Druck/_toolchain, cwd <scratch>/mypy
+uv run --no-project --with mypy --with pytest --with build123d mypy --strict toolchain
 (cd ~/3D-Druck/_toolchain && shasum -a 256 -c MANIFEST.sha256)
 ```
 
