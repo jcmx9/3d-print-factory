@@ -1,6 +1,6 @@
 # 3d-print-factory
 
-Version 2026.12.4 · Updated 2026-12-03 · [Deutsch](README.md)
+Version 2026.12.5 · Updated 2026-12-05 · [Deutsch](README.md)
 
 A standard that lets Claude Code develop 3D-printed parts as a team of specialised agents – from the requirements specification and an early draft in the viewer through design, structural analysis, materials and slicing to hand-over with a measuring plan. Every result is cross-checked by a fresh agent, every project is reproducible, and the experience from real prints feeds back into the standard's starting values.
 
@@ -79,6 +79,7 @@ Improvements are made in a session in `~/3D-Druck/` (never from inside a project
 
 | Version | Date | Change |
 |---|---|---|
+| 2026.12.5 | 2026-12-05 | Subagents only for gate reviews, bundled specialist checks and real parallel work (budget per gate); fast SVG export |
 | 2026.12.4 | 2026-12-03 | Lean core with four roles (Lead, Engineer, Specialist, Reviewer), slices with hand-over contract, method cards, draft viewer opens automatically |
 | 2026.12.3 | 2026-12-02 | Toolchain: a release bump no longer re-slices |
 | 2026.12.2 | 2026-12-02 | Review depth by safety class, migration by notes instead of a full review, target times |

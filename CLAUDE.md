@@ -16,13 +16,21 @@
 | Rolle | Aufgabe | Ausdrücklich nicht |
 |---|---|---|
 | **Lead** (Hauptsitzung) | Lastenheft, Zielgewichtung, Sicherheitsklasse (Vorschlag), Zerlegung in Slices, Entscheidungen, Kundenkontakt, Commits an Phasengrenzen | modelliert nicht, nimmt eigene Ergebnisse nicht ab |
-| **Engineer** | genau einen Slice umsetzen: Modell, Tests, Platten, Pipeline, Zukaufteile, Readmes, bis die Abnahmebefehle grün sind | ändert keine Spec und keinen Scope, nimmt sich nicht selbst ab |
-| **Fachgutachter** (je Auftrag ein Modus: Statik, Werkstoff, Physik, UX, Design, Sicherheit) | Auslegungswerte (V-Nummern) oder Nachweis in `docs/<modus>.md` | schreibt keinen Code, entscheidet keine Zielkonflikte |
-| **Reviewer** (immer frischer Agent) | prüft Slice, Nachweis oder Lastenheft gegen Spec, Abnahme und Gates; führt die Prüfbefehle selbst aus | korrigiert nichts selbst, sieht keine Berichte des Autors |
+| **Engineer** (Modus der Hauptsitzung) | genau einen Slice umsetzen: Modell, Tests, Platten, Pipeline, Zukaufteile, Readmes, bis die Abnahmebefehle grün sind | ändert keine Spec und keinen Scope, nimmt sich nicht selbst ab |
+| **Fachgutachter** (Subagent; ein Auftrag mit allen ausgelösten Modi: Statik, Werkstoff, Physik, UX, Design, Sicherheit) | Auslegungswerte (V-Nummern) oder Nachweis in `docs/<modus>.md` | schreibt keinen Code, entscheidet keine Zielkonflikte |
+| **Reviewer** (frischer Subagent je Gate-Übergang) | prüft Slice, Nachweis oder Lastenheft gegen Spec, Abnahme und Gates; führt die Prüfbefehle selbst aus | korrigiert nichts selbst, sieht keine Berichte des Autors |
 
-Einsatz: Statik bei tragenden, klemmenden, schnappenden oder hebelnden Teilen, Pflicht ab S1; Werkstoff bei nicht trivialer Materialwahl, Pflicht ab S2; Physik bei Wärmequelle, bewegten Teilen, Gleitpaarung oder Strömung; UX, wenn Menschen das Teil greifen, bedienen oder montieren; Design bei Sichtteilen, Mehrfarbdruck oder Gestaltungswunsch; Sicherheit Pflicht ab S2. Rechtliche Fragen (fremde Inhalte, Marken, Weitergabe, S2 für Dritte) prüft der Lead laut `methoden/lead.md`, „Rechtliche Prüfung“. Fehlt für ein Vorhaben ein Fachmodus (z. B. Elektronik), legt der Lead ihn in der Projekt-`CLAUDE.md` an und schlägt bei wiederkehrendem Bedarf eine Methodenkarte vor. Subagenten beauftragen keine weiteren Subagenten.
+Einsatz: Statik bei tragenden, klemmenden, schnappenden oder hebelnden Teilen, Pflicht ab S1; Werkstoff bei nicht trivialer Materialwahl, Pflicht ab S2; Physik bei Wärmequelle, bewegten Teilen, Gleitpaarung oder Strömung; UX, wenn Menschen das Teil greifen, bedienen oder montieren; Design bei Sichtteilen, Mehrfarbdruck oder Gestaltungswunsch; Sicherheit Pflicht ab S2. Rechtliche Fragen (fremde Inhalte, Marken, Weitergabe, S2 für Dritte) prüft der Lead laut `methoden/lead.md`, „Rechtliche Prüfung“. Fehlt für ein Vorhaben ein Fachmodus (z. B. Elektronik), legt der Lead ihn in der Projekt-`CLAUDE.md` an und schlägt bei wiederkehrendem Bedarf eine Methodenkarte vor.
 
-**Prüftiefe nach Sicherheitsklasse:** S0 – ein Reviewer prüft alle Ergebnisse einer Phase in einem Lauf. S1 und S2 – je Fachnachweis ein Reviewer mit der passenden Methodenkarte, gebündelt und parallel.
+## Subagenten
+
+Die Hauptsitzung arbeitet als Lead und setzt Slices selbst um (Modus Engineer). Ein Subagent wird nur gestartet für:
+
+1. **Prüfung mit frischem Blick:** genau ein Reviewer je Gate-Übergang (Freigabe Lastenheft, Druckfreigabe), nicht je Slice. Zwischen den Gates prüft `uv run check` jeden Slice.
+2. **Fachnachweis ab S1:** ein Fachgutachter-Auftrag mit allen ausgelösten Modi zugleich, nicht einer je Modus; der Reviewer am nächsten Gate prüft ihn mit.
+3. **Echte Parallelarbeit:** unabhängige Slices, die sonst nacheinander warten würden.
+
+Budget je Gate-Übergang: S0 höchstens 1 Subagent, S1 höchstens 2, S2 höchstens 3; mehr nur als Entscheidungsbedarf. Jeder Auftrag nennt nur Slice-Datei bzw. Gate, Methodenkarte und Commit; der Rücklauf hat höchstens 30 Zeilen im Übergabeformat. Rein mechanische Prüfungen laufen als Befehl, nicht als Agent. Subagenten beauftragen keine weiteren Subagenten.
 
 ## Kontextschichten
 
@@ -52,11 +60,11 @@ Ein Slice ist ein Merkmal, ein Teil oder ein Nachweis, höchstens etwa 3 Quellda
 
 | von → an | übergeben wird |
 |---|---|
-| Lead → Engineer oder Fachgutachter | Slice-Datei, Methodenkarte, offene Befund-IDs |
-| Engineer/Fachgutachter → Reviewer | Commit, `git diff --stat` gegen die Basis, Ausgabe der Abnahmebefehle, offene Punkte, eine verworfene Alternative, der schwächste Punkt, genau eine Empfehlung – kein Bericht |
+| Lead → Fachgutachter | Slice-Datei, ausgelöste Modi mit Methodenkarten, Commit |
+| Lead → Reviewer (am Gate) | Commit, `git diff --stat` gegen die Basis, Ausgabe der Abnahmebefehle, offene Punkte, eine verworfene Alternative, der schwächste Punkt, genau eine Empfehlung – kein Bericht |
 | Reviewer → Lead | je Befund ID, Fundstelle, Schwere (hoch/mittel/gering), Beleg; Urteil „abgenommen“ oder „zurück“ |
 
-Fehlt ein Pflichtinhalt laut Methodenkarte, gibt der Lead den Rücklauf einmal mit der konkreten Lücke zurück. Fertig ist ein Slice, wenn die Abnahme grün, der Review abgenommen und der Stand committet ist. Nach zwei Runden „zurück“ entscheidet der Lead oder legt dem Kunden genau eine Entscheidung vor.
+Fehlt ein Pflichtinhalt laut Methodenkarte, gibt der Lead den Rücklauf einmal mit der konkreten Lücke zurück. Fertig ist ein Slice, wenn seine Abnahme grün und der Stand committet ist; abgenommen werden die Slices gemeinsam am nächsten Gate. Nach zwei Runden „zurück“ entscheidet der Lead oder legt dem Kunden genau eine Entscheidung vor.
 
 ## Entscheidungsbedarf
 
@@ -135,3 +143,8 @@ Gates sind belegt, wenn `uv run check --gate` grün ist und der Reviewer abgenom
 Dieser Kern wird **niemals ohne ausdrückliche Freigabe des Kunden** geändert; Vorschläge des Teams sind erwünscht. Der Standard (`CLAUDE.md`, `ANLEITUNG.md`, `VERSION`, `MIGRATION.md`, Readmes, `LICENSE`, `_reference/`, `_toolchain/`, `_viewer/`) ist in einem eigenen Git unter `~/3D-Druck/` versioniert; Projektordner sind ausgeschlossen.
 
 **Standard-Update in Projekten:** Bei jedem Sitzungsstart vergleicht der Lead `docs/standard.txt` mit `~/3D-Druck/VERSION`; ist der Standard neuer, migriert er laut `methoden/lead.md`, „Pflege des Standards“, bevor er weiterarbeitet. Aus einem Projekt heraus wird der Standard nie geändert. Versionen, Startwert-Rückfluss und Veröffentlichung: `methoden/lead.md`, „Pflege des Standards“ und „Veröffentlichung des Standards“.
+
+<!-- claude-reflect: learned rules (saved from the band; edit freely) -->
+## Learned rules
+- Automatically open the draft viewer in the browser whenever a fresh draft is generated.
+<!-- end claude-reflect -->

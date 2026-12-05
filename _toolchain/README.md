@@ -1,6 +1,6 @@
 # Toolchain-Vorlage
 
-Version 2026.12.7 · Teil des 3D-Druck-Standards (`~/3D-Druck/CLAUDE.md`)
+Version 2026.12.8 · Teil des 3D-Druck-Standards (`~/3D-Druck/CLAUDE.md`)
 
 ## Zweck
 
@@ -78,6 +78,7 @@ Erst mit dem Laufzeitbericht messen, dann in dieser Reihenfolge umsetzen; jede M
 
 | Maßnahme | Gewinn (Vase) | Wirkung |
 |---|---|---|
+| Ansichten mit `ansicht.svg_klasse()` statt `ExportSVG` (Pole per Index; Gridfinity: 25 s → 1,5–1,9 s je Ansicht) | größter Posten bei Freiformteilen | keine, byte-gleich |
 | Ansichten (SVG) als eigene Pool-Aufträge je Teil und Sicht | ≈ 137 s | keine |
 | Ansichten, Baugruppenbild und Viewer aus der BREP statt Neuaufbau, mit OCCT-Threads | 128 s | dokumentwirksam |
 | SVG-Kanten nur einmal in Bézier umwandeln, ohne Probe-Export | ≈ 122 s | keine |
@@ -126,6 +127,7 @@ Regeln im Einzelnen:
 | `deterministisch` | `release_datum(wurzel, ersatz=None)`, `freigabe_datum`, `zeitpunkt`, `unix_zeit`, `zip_schreiben`, `zip_normalisieren`, `step_zeitstempel`, `json_text`, `json_schreiben`, `runden`, `schreiben_wenn_anders` |
 | `parallel` | `kerne`, `budget`, `aufteilen`, `geometrie_pool`, `step_pool`, `ausfuehren` → `Sammelfehler`, `step_export`, `occt_begrenzen` |
 | `bambu` | `finden`, `version`, `profilordner`, `preset_kette`, `preset_flach`, `flach_schreiben`, `presets_hash`, `bauraum`, `anwendungs_kennung`, `PLATTEN_METADATEN`, `SLICE_PARALLEL`, `slicen`, `alle_slicen`, `slice_info_lesen`, `schaetzung`, `pruefen`, `SliceErgebnis` |
+| `ansicht` | `svg_klasse`, `GEPRUEFT` |
 | `anzeige` | `gewuenscht(argv=None)`, `oeffnen(datei, argv=None)`, `AUS_VARIABLE`, `STILL` |
 | `laufzeit` | `Uhr` (`messen`, `hinzufuegen`, `teuerste`, `bericht`), `WARNGRENZE_S` |
 | `pruefung` | `Befund`, `melden`, `exit_code`, `readme_paritaet`, `vorlagen_abgleich`, `manifest_schreiben`, `export_aktuell`, `git_stand`, `l_nummern_matrix`, `ohne_test_erlaubt`, `v_nummern`, `param_werte`, `zukaufteile`, `bambu_version`, `standard_stand`, `slices`, `SLICE_FELDER`, `SLICE_STATUS`, `phasen`, `FREIGABE_ENTWURF` |

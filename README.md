@@ -1,6 +1,6 @@
 # 3d-print-factory
 
-Version 2026.12.4 · Stand 2026-12-03 · [English](README.en.md)
+Version 2026.12.5 · Stand 2026-12-05 · [English](README.en.md)
 
 Ein Standard, mit dem Claude Code als Team aus spezialisierten Agenten 3D-Druck-Teile entwickelt – vom Lastenheft über den frühen Entwurf im Viewer, Konstruktion, Statik, Werkstoff und Slicen bis zur Übergabe mit Messplan. Jedes Ergebnis wird von einem frischen Agenten gegengeprüft, jedes Projekt ist reproduzierbar, und die Erfahrungen aus realen Drucken fließen in die Startwerte des Standards zurück.
 
@@ -79,6 +79,7 @@ Verbesserungen entstehen in einer Sitzung in `~/3D-Druck/` (nie aus einem Projek
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 2026.12.5 | 2026-12-05 | Subagenten nur für Gate-Reviews, gebündelte Fachnachweise und echte Parallelarbeit (Budget je Gate); schneller SVG-Export |
 | 2026.12.4 | 2026-12-03 | Schlanker Kern mit vier Rollen (Lead, Engineer, Fachgutachter, Reviewer), Slices mit Übergabevertrag, Methodenkarten, Entwurfs-Viewer öffnet sich automatisch |
 | 2026.12.3 | 2026-12-02 | Toolchain: Release-Bump slict nicht mehr neu |
 | 2026.12.2 | 2026-12-02 | Prüftiefe nach Sicherheitsklasse, Migration nach Hinweisen statt vollem Review, Zielzeiten |

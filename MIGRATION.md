@@ -2,6 +2,12 @@
 
 Was ein Projekt beim Wechsel auf eine neue Version des Standards tun muss (`CLAUDE.md`, „Continuous Improvement Process (CIP)“, „Standard-Update in Projekten“). Neueste Version oben. Liegen mehrere Versionen zwischen `docs/standard.txt` und `VERSION`, gelten alle Einträge dazwischen; ein späterer Eintrag ersetzt einen früheren, wo er dasselbe regelt.
 
+## 2026.12.5
+
+- Kopie `src/<paket>/toolchain/` auf `_toolchain/` 2026.12.8 aktualisieren; Ansichten (SVG) mit `ansicht.svg_klasse()` statt `ExportSVG` erzeugen und die Byte-Gleichheit der SVG einmal prüfen.
+- Neue Regel „Subagenten“ im Kern: Slices setzt die Hauptsitzung selbst um; ein Reviewer je Gate-Übergang, Fachgutachter gebündelt, Budget S0/S1/S2 = 1/2/3. Nichts nachzuholen.
+- `docs/standard.txt` auf `2026.12.5`, Commit. Keine Gates neu, kein Review.
+
 ## 2026.12.4
 
 Schlanke Rollen- und Kontextarchitektur. Sofort:
